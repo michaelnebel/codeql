@@ -170,6 +170,13 @@ class Generator:
                 exit(1)
             target = list(data['targets'].keys())[0]
             print("Found target: " + target)
+
+            # Map from package name to the version that was actually restored.
+            resolvedVersions = {}
+            for package in data['targets'][target].keys():
+                name, version = package.split('/')
+                resolvedVersions[name.lower()] = version
+
             for package in data['targets'][target].keys():
                 parts = package.split('/')
                 name = parts[0]
@@ -200,8 +207,10 @@ class Generator:
 
                     if 'dependencies' in data['targets'][target][package]:
                         for dependency in data['targets'][target][package]['dependencies'].keys():
-                            depString = data['targets'][target][package]['dependencies'][dependency]
-                            depVersion = re.search("(\d+\.\d+\.\d+(-[a-z]+)?)", depString).group(0)
+                            depVersion = resolvedVersions.get(dependency.lower())
+                            if depVersion is None:
+                                depString = data['targets'][target][package]['dependencies'][dependency]
+                                depVersion = re.search(r"(\d+\.\d+\.\d+(-[a-z]+)?)", depString).group(0)
                             pf.write('    <ProjectReference Include="../../' +
                                      dependency + '/' + depVersion + '/' + dependency + '.csproj" />\n')
 
